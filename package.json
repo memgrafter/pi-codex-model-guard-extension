@@ -1,0 +1,15 @@
+{
+  "name": "pi-codex-model-guard-extension",
+  "version": "0.1.0",
+  "description": "codex model guard extension for pi",
+  "type": "module",
+  "keywords": ["pi-package", "codex", "model-guard"],
+  "files": ["extensions", "README.md"],
+  "pi": {
+    "extensions": ["./extensions"]
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-ai": "*",
+    "@mariozechner/pi-coding-agent": "*"
+  }
+}

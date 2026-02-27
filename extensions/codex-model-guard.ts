@@ -894,15 +894,27 @@ function createGuardedCodexStreamSimple(
 					mapCodexEvents(parseSSE(response), ({ model: responseModel }) => {
 						if (responseModel) {
 							output.model = responseModel;
-							if (shouldCheckDowngrade && !isExpectedModelId(responseModel)) {
-								mismatch = {
-									requestedProvider: TARGET_PROVIDER,
-									requestedModel: TARGET_MODEL,
-									receivedProvider: model.provider,
-									receivedModel: responseModel,
-									timestamp: Date.now(),
-								};
+							if (shouldCheckDowngrade) {
+								if (!isExpectedModelId(responseModel)) {
+									mismatch = {
+										requestedProvider: TARGET_PROVIDER,
+										requestedModel: TARGET_MODEL,
+										receivedProvider: model.provider,
+										receivedModel: responseModel,
+										timestamp: Date.now(),
+									};
+								} else {
+									mismatch = undefined;
+								}
 							}
+						} else if (shouldCheckDowngrade) {
+							mismatch = {
+								requestedProvider: TARGET_PROVIDER,
+								requestedModel: TARGET_MODEL,
+								receivedProvider: model.provider,
+								receivedModel: "<missing response.model>",
+								timestamp: Date.now(),
+							};
 						}
 					}),
 					output,
@@ -948,13 +960,40 @@ export default function codexModelGuardExtension(pi: ExtensionAPI): void {
 	});
 
 	pi.registerCommand("codex-guard", {
-		description: "Toggle codex downgrade warning guard (or use: /codex-guard on|off|status)",
+		description: "Control codex downgrade guard (/codex-guard on|off|status|test|clear)",
 		handler: async (args, ctx) => {
 			const normalized = args.trim().toLowerCase();
 
 			if (normalized === "status") {
 				if (ctx.hasUI) ctx.ui.notify(`codex guard ${state.enabled ? "enabled" : "disabled"}`, "info");
 				updateStatus(ctx, state.enabled, downgradeDetected);
+				return;
+			}
+
+			if (normalized === "test") {
+				downgradeDetected = true;
+				updateStatus(ctx, state.enabled, downgradeDetected);
+				const mismatch: GuardMismatchEntry = {
+					requestedProvider: TARGET_PROVIDER,
+					requestedModel: TARGET_MODEL,
+					receivedProvider: TARGET_PROVIDER,
+					receivedModel: "gpt-5.2-codex (synthetic test)",
+					timestamp: Date.now(),
+				};
+				pi.appendEntry<GuardMismatchEntry>(MISMATCH_ENTRY_TYPE, mismatch);
+				if (ctx.hasUI) {
+					ctx.ui.notify(
+						`codex model downgrade detected: requested ${mismatch.requestedProvider}/${mismatch.requestedModel}, received ${mismatch.receivedProvider}/${mismatch.receivedModel}`,
+						"error",
+					);
+				}
+				return;
+			}
+
+			if (normalized === "clear" || normalized === "reset") {
+				downgradeDetected = false;
+				updateStatus(ctx, state.enabled, downgradeDetected);
+				if (ctx.hasUI) ctx.ui.notify("codex guard alert state cleared", "info");
 				return;
 			}
 

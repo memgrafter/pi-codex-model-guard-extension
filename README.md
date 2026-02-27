@@ -21,6 +21,8 @@ Model downgrade warning extension for **pi**.
 - `/codex-guard on`
 - `/codex-guard off`
 - `/codex-guard status`
+- `/codex-guard test` (synthetic downgrade alert test)
+- `/codex-guard clear` (clear red alert status)
 
 ## Optional startup flag
 
